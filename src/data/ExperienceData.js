@@ -1,0 +1,46 @@
+export const ExperienceData = [
+	{
+		title: "Senior Full Stack Web & Mobile Developer · AI Engineer",
+		company: "Vertex Labs Japan, Tokyo",
+		date: "01/2025 – 05/2026",
+		current: true,
+		level: "Senior",
+		tech: ["React", "Next.js", "TypeScript", "Node.js", "NestJS", "PostgreSQL", "React Native", "Flutter", "OpenAI / Claude", "AWS"],
+		bullets: [
+			"Owned architecture and delivery of scalable web applications using React, Next.js, Node.js, TypeScript and PostgreSQL.",
+			"Built cross-platform mobile applications with React Native and Flutter and shipped them to the App Store and Google Play.",
+			"Integrated LLM-powered features into client products: AI assistants on the OpenAI and Anthropic APIs, retrieval-augmented generation over internal documents and tool-using agents that automate support and operations workflows.",
+			"Designed RESTful APIs and integrated third-party services, payments and real-time features.",
+			"Led code reviews, set engineering standards and mentored junior developers.",
+			"Managed CI/CD pipelines and cloud deployments on AWS with Docker.",
+		],
+	},
+	{
+		title: "Full Stack Developer",
+		company: "BluePeak Technologies, Yokohama, Kanagawa",
+		date: "09/2022 – 12/2024",
+		level: "Mid-level",
+		tech: ["React", "Express.js", "Node.js", "MongoDB", "React Native", "WebSockets"],
+		bullets: [
+			"Built customer-facing web applications with React and Express.js.",
+			"Developed backend microservices with Node.js and MongoDB.",
+			"Created mobile applications for iOS and Android using React Native.",
+			"Implemented authentication, payment gateways and real-time features using WebSocket.",
+			"Worked in Agile teams and collaborated with UI/UX designers and QA engineers.",
+		],
+	},
+	{
+		title: "Junior Full Stack Web & Mobile Developer",
+		company: "Nexora Digital Solutions, Tokyo",
+		date: "06/2020 – 08/2022",
+		level: "Junior",
+		tech: ["HTML", "CSS", "JavaScript", "React", "Node.js", "Flutter", "MySQL"],
+		bullets: [
+			"Developed responsive web interfaces using HTML, CSS, JavaScript and React.",
+			"Contributed to development of REST APIs with Node.js and Express.",
+			"Contributed to Android and iOS applications using Flutter.",
+			"Maintained MySQL databases and optimized SQL queries.",
+			"Engaged in testing and debugging processes, improving feature reliability and user experience.",
+		],
+	},
+];

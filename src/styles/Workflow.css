@@ -1,0 +1,312 @@
+.workflow {
+	position: relative;
+	background-color: transparent;
+	color: var(--text-muted);
+	width: 100%;
+}
+
+/* ---------- Timeline ---------- */
+.wf-track {
+	--node: 78px;
+	position: relative;
+	list-style: none;
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 1.25rem;
+}
+
+.wf-line {
+	position: absolute;
+	background: rgba(148, 163, 184, 0.14);
+	border-radius: 2px;
+	pointer-events: none;
+}
+
+/* runs from the centre of the first node to the centre of the last */
+.wf-line-h {
+	top: calc(var(--node) / 2 - 1px);
+	left: calc((100% - 5 * 1.25rem) / 12);
+	right: calc((100% - 5 * 1.25rem) / 12);
+	height: 2px;
+}
+
+.wf-line-v {
+	display: none;
+}
+
+.wf-line-fill {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: inherit;
+	background: linear-gradient(90deg, #38bdf8, #a78bfa);
+	transform-origin: left center;
+}
+
+.wf-line-v .wf-line-fill {
+	background: linear-gradient(180deg, #38bdf8, #a78bfa);
+	transform-origin: center top;
+}
+
+.wf-step {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+}
+
+/* ---------- Geometric node ---------- */
+.wf-node {
+	position: relative;
+	z-index: 1;
+	width: var(--node);
+	height: var(--node);
+	flex-shrink: 0;
+	display: grid;
+	place-items: center;
+	margin-bottom: 1.4rem;
+	cursor: default;
+}
+
+.wf-node svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+}
+
+.wf-node svg > * {
+	fill: var(--bg);
+	stroke: var(--c);
+	stroke-width: 3;
+	stroke-linejoin: round;
+	transition: fill 0.3s ease;
+}
+
+/* inner tint layered over the opaque fill (hides the line behind) */
+.wf-node::before {
+	content: "";
+	position: absolute;
+	inset: 18%;
+	border-radius: 50%;
+	background: radial-gradient(circle, color-mix(in srgb, var(--c) 28%, transparent), transparent 70%);
+	filter: blur(6px);
+	pointer-events: none;
+	z-index: 1;
+	transition: opacity 0.3s ease;
+}
+
+.wf-step:hover .wf-node::before {
+	opacity: 0;
+}
+
+.wf-num {
+	position: relative;
+	z-index: 2;
+	font-family: "Space Grotesk", sans-serif;
+	font-size: 1.15rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	color: var(--c);
+	transition: color 0.3s ease;
+}
+
+/* optical centring for shapes whose visual centre sits low */
+.wf-triangle .wf-num {
+	transform: translateY(18%);
+}
+.wf-star .wf-num {
+	font-size: 0.95rem;
+	transform: translateY(12%);
+}
+
+.wf-step:hover .wf-node svg {
+	transform: rotate(12deg) scale(1.06);
+	filter: drop-shadow(0 8px 22px color-mix(in srgb, var(--c) 45%, transparent));
+}
+.wf-step:hover .wf-node svg > * {
+	fill: var(--c);
+}
+.wf-step:hover .wf-num {
+	color: #04101f;
+}
+.wf-step:hover .wf-triangle svg,
+.wf-step:hover .wf-diamond svg {
+	transform: scale(1.08);
+}
+
+/* ---------- Text ---------- */
+.wf-title {
+	font-family: "Space Grotesk", sans-serif;
+	font-size: 1.2rem;
+	font-weight: 700;
+	color: var(--white);
+	letter-spacing: -0.01em;
+}
+
+.wf-subtitle {
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--c);
+	margin: 0.3rem 0 0.6rem;
+	white-space: nowrap;
+}
+
+/* fixed two-line height keeps the dividers aligned across columns */
+.wf-desc {
+	font-size: 0.85rem;
+	line-height: 1.55;
+	min-height: calc(2 * 1.55em);
+	color: var(--text-muted);
+	max-width: 17ch;
+	margin: 0 auto;
+}
+
+.wf-outputs {
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.4rem;
+	margin-top: 1rem;
+	padding-top: 1rem;
+	border-top: 1px dashed rgba(148, 163, 184, 0.18);
+	width: 100%;
+}
+
+.wf-outputs li {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.78rem;
+	font-weight: 500;
+	color: var(--text-soft);
+}
+
+/* tiny diamond bullet in the step colour */
+.wf-outputs li::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	background: var(--c);
+	transform: rotate(45deg);
+	border-radius: 1px;
+	flex-shrink: 0;
+}
+
+/* ---------- Principles strip ---------- */
+.workflow-principles {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 1.25rem;
+	margin-top: 3.5rem;
+	padding: 1.6rem;
+	border-radius: var(--radius-lg);
+	border: 1px solid var(--border);
+	background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(139, 92, 246, 0.1));
+}
+
+.workflow-principle {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.85rem;
+}
+
+.principle-icon {
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 12px;
+	background: rgba(var(--tint-rgb), 0.05);
+	border: 1px solid var(--border);
+	color: var(--accent);
+	font-size: 1.2rem;
+}
+
+.principle-title {
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: var(--white);
+	margin-bottom: 0.25rem;
+}
+
+.principle-text {
+	font-size: 0.82rem;
+	line-height: 1.6;
+	color: var(--text-muted);
+}
+
+/* ---------- Vertical timeline (tablet & mobile) ---------- */
+@media screen and (max-width: 1100px) {
+	.wf-track {
+		--node: 64px;
+		grid-template-columns: 1fr;
+		gap: 2rem;
+	}
+	.wf-line-h {
+		display: none;
+	}
+	.wf-line-v {
+		display: block;
+		left: calc(var(--node) / 2 - 1px);
+		top: calc(var(--node) / 2);
+		bottom: calc(var(--node) / 2);
+		width: 2px;
+	}
+	.wf-step {
+		flex-direction: row;
+		align-items: flex-start;
+		text-align: left;
+		gap: 1.4rem;
+	}
+	.wf-node {
+		margin-bottom: 0;
+	}
+	.wf-body {
+		flex: 1;
+		padding-top: 0.6rem;
+	}
+	.wf-desc {
+		min-height: 0;
+		max-width: none;
+		margin: 0;
+	}
+	.wf-outputs {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1.2rem;
+		margin-top: 0.8rem;
+		padding-top: 0.8rem;
+	}
+	.workflow-principles {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media screen and (max-width: 640px) {
+	.wf-track {
+		--node: 54px;
+	}
+	.wf-step {
+		gap: 1rem;
+	}
+	.wf-num {
+		font-size: 0.95rem;
+	}
+	.wf-star .wf-num {
+		font-size: 0.8rem;
+	}
+	.workflow-principles {
+		grid-template-columns: 1fr;
+		padding: 1.3rem;
+	}
+}

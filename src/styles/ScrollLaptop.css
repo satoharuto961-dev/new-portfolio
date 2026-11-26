@@ -1,0 +1,326 @@
+/* ---------- Scroll intro ----------
+   Without .intro--3d (phones, tablets, reduced motion) none of the rules below that carry
+   it apply: the hero is followed by the sections as a plain page.
+
+   With it, the pin sticks for the length of the spacer while useScrollLaptop poses the
+   laptop. The page sits inside the laptop's screen; when the intro ends ([data-done]) all
+   transforms are dropped and the same elements lay out as an ordinary page. */
+.intro {
+	position: relative;
+}
+
+.intro--3d .intro-pin {
+	position: sticky;
+	top: 0;
+}
+
+.intro--3d .intro-spacer {
+	height: 220vh;
+}
+
+/* scroll targets registered with react-scroll, where the sections sit after the intro */
+.intro-anchor {
+	position: absolute;
+	left: 0;
+	width: 1px;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+/* ---------- Hero as an overlay on the pinned stage ---------- */
+.intro--3d .hero-section {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 100vh;
+	min-height: 0;
+	pointer-events: none;
+}
+
+.intro--3d .hero-fade,
+.intro--3d .hero-scroll-hint,
+.intro--3d .menu-icon,
+.intro--3d .to-top-icon {
+	pointer-events: auto;
+}
+
+/* the photo's place is taken by the 3D laptop */
+.intro--3d .hero-bg::before {
+	display: none;
+}
+
+/* useScrollLaptop fades these as the intro scrolls, writing opacity (and a lift on the copy)
+   to each one and hiding it once it reaches zero. The backdrop's pieces are faded one by
+   one: an opacity on .hero-bg itself would push the whole backdrop, blurred orbs included,
+   through an offscreen pass on every frame.
+
+   will-change keeps each fade on the compositor. Without it every step repaints the
+   element's layer, and several of these are full-screen. */
+.intro--3d .hero-fade {
+	will-change: opacity, transform;
+}
+
+.intro--3d .hero-marquee,
+.intro--3d .hero-scroll-hint,
+.intro--3d .hero-overlay,
+.intro--3d .hero-grid {
+	will-change: opacity;
+}
+
+.intro--3d[data-done] .hero-fade,
+.intro--3d[data-done] .hero-marquee,
+.intro--3d[data-done] .hero-scroll-hint,
+.intro--3d[data-done] .hero-bg {
+	visibility: hidden;
+}
+
+@media (max-height: 800px) {
+	.intro--3d .hero-scroll-hint {
+		display: none;
+	}
+}
+
+/* ---------- 3D laptop ----------
+   Built at full size around the page: the screen is as wide as the window. All
+   --device-* lengths are set in px by useScrollLaptop.
+
+   Only the page itself is kept at full resolution (will-change on .device-content);
+   everything else is left to rasterise at the size it is currently drawn. */
+.intro--3d .device-stage {
+	position: relative;
+	z-index: 1;
+	min-height: 100vh;
+	perspective: var(--device-perspective);
+	perspective-origin: 50% var(--device-eye);
+	animation: device-arrive 1.1s ease-out both;
+}
+
+.intro--3d .device-stage[data-arrived] {
+	animation: none;
+}
+
+@keyframes device-arrive {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+/* both pivot on the hinge: the model for the camera, the lid to open and close */
+.intro--3d .device-model,
+.intro--3d .device-lid {
+	position: relative;
+	transform-style: preserve-3d;
+	transform-origin: 50% var(--device-hinge) 0;
+}
+
+.device-part {
+	position: absolute;
+	pointer-events: none;
+}
+
+/* the screen: clipped to the laptop's display while the intro plays, with the bezel
+   (and the deeper strip under the screen) drawn as shadows so it needs no layer */
+.intro--3d .device-display {
+	position: relative;
+	height: var(--device-screen-h);
+	overflow: hidden;
+	border-radius: calc(var(--device-unit) * 0.7);
+	box-shadow:
+		0 0 0 var(--device-bezel) #05070d,
+		0 calc(var(--device-chin) - var(--device-bezel)) 0 var(--device-bezel) #05070d,
+		0 0 0 calc(var(--device-bezel) + 1px) rgba(255, 255, 255, 0.12);
+}
+
+/* will-change keeps the page rasterised once at full resolution; without it the browser
+   re-rasterises it whenever the laptop's scale shifts, which saturates the GPU */
+.intro--3d .device-content {
+	position: relative;
+	will-change: transform;
+}
+
+/* Backdrop blur inside a 3D scene needs an extra render pass per element on every frame.
+   On the laptop's screen it only softens a near-flat background, so it waits for the page. */
+.intro--3d:not([data-done]) .device-content * {
+	-webkit-backdrop-filter: none !important;
+	backdrop-filter: none !important;
+}
+
+.device-backdrop {
+	inset: 0;
+	background: rgb(var(--bg-rgb));
+	will-change: opacity;
+}
+
+.device-wallpaper {
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: var(--device-screen-h);
+	will-change: opacity;
+}
+
+/* opaque, so while it covers the screen the page underneath is not composited at all */
+.device-wallpaper {
+	background: #1e1033;
+}
+
+.device-wallpaper svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* thin strips give the lid its thickness */
+.device-lid-top {
+	left: calc(var(--device-bezel) * -1);
+	top: calc(var(--device-bezel) * -1);
+	width: var(--device-lid-w);
+	height: var(--device-lid-depth);
+	transform-origin: 50% 0;
+	transform: rotateX(-90deg);
+	background: linear-gradient(90deg, #38bdf8, #8d9ab3 50%, #ec4899);
+}
+
+.device-lid-side {
+	top: calc(var(--device-bezel) * -1);
+	width: var(--device-lid-depth);
+	height: var(--device-lid-h);
+	transform-origin: 0 50%;
+	transform: rotateY(90deg);
+}
+
+.device-lid-side.is-left {
+	left: calc(var(--device-bezel) * -1);
+	background: #2d6a8f;
+}
+
+.device-lid-side.is-right {
+	left: calc(100% + var(--device-bezel));
+	background: #8f2d64;
+}
+
+/* base: hangs from the hinge and lies flat towards the viewer */
+.device-base {
+	position: absolute;
+	left: calc(var(--device-bezel) * -1);
+	top: calc(var(--device-hinge) + var(--device-lid-depth) * 0.7);
+	width: var(--device-lid-w);
+	height: var(--device-deck);
+	transform-style: preserve-3d;
+	transform-origin: 50% 0;
+	transform: rotateX(90deg);
+	pointer-events: none;
+}
+
+.device-base > * {
+	position: absolute;
+}
+
+.device-deck,
+.device-deck-light {
+	inset: 0;
+	border-radius: calc(var(--device-unit) * 0.9) calc(var(--device-unit) * 0.9) calc(var(--device-unit) * 1.6)
+		calc(var(--device-unit) * 1.6);
+	overflow: hidden;
+}
+
+.device-deck {
+	background: linear-gradient(180deg, #252d43 0%, #171d2e 55%, #11151f 100%);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+
+/* screen light on the keys; its own layer so fading it never repaints the deck */
+.device-deck-light {
+	background: radial-gradient(75% 70% at 50% 0%, rgba(251, 113, 133, 0.42), rgba(192, 38, 211, 0.14) 55%, transparent 80%);
+	will-change: opacity;
+}
+
+.device-deck svg,
+.device-deck-light svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.device-edge-front {
+	left: 0;
+	top: 100%;
+	width: 100%;
+	height: var(--device-base-depth);
+	transform-origin: 50% 0;
+	transform: rotateX(-90deg);
+	border-radius: 0 0 calc(var(--device-unit) * 0.8) calc(var(--device-unit) * 0.8);
+	background: linear-gradient(90deg, #38bdf8, #c7d2e4 50%, #ec4899);
+}
+
+.device-edge-front::after {
+	content: "";
+	position: absolute;
+	left: 43%;
+	top: 0;
+	width: 14%;
+	height: 45%;
+	border-radius: 0 0 2em 2em;
+	background: rgba(5, 11, 26, 0.45);
+}
+
+.device-edge-side {
+	top: 0;
+	width: var(--device-base-depth);
+	height: 100%;
+	transform-origin: 0 50%;
+	transform: rotateY(90deg);
+}
+
+.device-edge-side.is-left {
+	left: 0;
+	background: linear-gradient(180deg, #1c2438, #38bdf8);
+}
+
+.device-edge-side.is-right {
+	left: 100%;
+	background: linear-gradient(180deg, #1c2438, #ec4899);
+}
+
+/* coloured light and contact shadow on the surface under the base: a small canvas painted
+   by useScrollLaptop and stretched well past the base */
+.device-floor {
+	left: -34%;
+	top: -16%;
+	width: 168%;
+	height: 148%;
+	transform: translateZ(calc(var(--device-base-depth) * -1.08));
+}
+
+/* ---------- Intro finished: the same elements are a plain page again ---------- */
+.intro--3d[data-done] .device-stage {
+	perspective: none;
+}
+
+.intro--3d[data-done] .device-model,
+.intro--3d[data-done] .device-lid {
+	transform: none !important;
+	transform-style: flat;
+}
+
+.intro--3d[data-done] .device-display {
+	height: auto !important;
+	overflow: visible;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.intro--3d[data-done] .device-content {
+	pointer-events: auto !important;
+	will-change: auto;
+}
+
+.intro--3d[data-done] .device-part,
+.intro--3d[data-done] .device-base {
+	display: none;
+}

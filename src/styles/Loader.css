@@ -1,0 +1,415 @@
+/* ---------- Loader ---------- */
+.loader {
+	background-color: var(--bg);
+	height: 100vh;
+	width: 100vw;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	overflow: hidden;
+	position: relative;
+	transition: opacity 0.45s ease;
+}
+
+.loader::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background:
+		radial-gradient(40% 40% at 30% 30%, rgba(56, 189, 248, 0.14), transparent 70%),
+		radial-gradient(40% 40% at 70% 70%, rgba(139, 92, 246, 0.16), transparent 70%);
+}
+
+.loader.is-leaving {
+	opacity: 0;
+}
+
+/* Everything inside the stage is sized in em, so the ring and the laptop scale together.
+   Loader.js drives the custom properties: --p (0-1 progress), --open / --turn (lid and
+   turntable angles), --screen / --light (display and keyboard brightness), --cap. */
+.loader-stage {
+	--stage: min(440px, 84vw, 82vh);
+	position: relative;
+	width: var(--stage);
+	height: var(--stage);
+	font-size: calc(var(--stage) / 44);
+	transition: transform 0.45s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.loader.is-leaving .loader-stage {
+	transform: scale(1.06);
+}
+
+/* ---------- Progress ring ---------- */
+.loader-ring {
+	position: absolute;
+	inset: 0.6em;
+	border-radius: 50%;
+	filter: drop-shadow(0 0 0.55em rgba(139, 92, 246, 0.55));
+}
+
+.loader-ring::before {
+	content: "";
+	position: absolute;
+	inset: 1.2em;
+	border-radius: 50%;
+	background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.09), rgba(139, 92, 246, 0.05) 45%, transparent 70%);
+	box-shadow: inset 0 0 0 0.06em rgba(var(--tint-rgb), 0.06);
+}
+
+.loader-ring-track,
+.loader-ring-arc {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	-webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 0.42em), #000 calc(100% - 0.38em));
+	mask: radial-gradient(farthest-side, transparent calc(100% - 0.42em), #000 calc(100% - 0.38em));
+}
+
+.loader-ring-track {
+	background: rgba(var(--tint-rgb), 0.1);
+}
+
+.loader-ring-arc {
+	background: conic-gradient(
+		#38bdf8 0deg,
+		#8b5cf6 calc(var(--p) * 180deg),
+		#ec4899 calc(var(--p) * 360deg),
+		transparent calc(var(--p) * 360deg)
+	);
+}
+
+/* round caps: one fixed at the top, one riding the leading end of the arc */
+.loader-ring-orbit {
+	position: absolute;
+	inset: 0;
+	transform: rotate(calc(var(--p) * 360deg));
+	opacity: var(--cap);
+}
+
+.loader-ring-cap,
+.loader-ring-head {
+	position: absolute;
+	left: 50%;
+	top: 0;
+	width: 0.42em;
+	height: 0.42em;
+	margin-left: -0.21em;
+	border-radius: 50%;
+}
+
+.loader-ring-cap {
+	background: #38bdf8;
+	opacity: var(--cap);
+}
+
+.loader-ring-head {
+	background: #ffffff;
+	box-shadow: 0 0 0.5em 0.18em rgba(236, 72, 153, 0.85);
+}
+
+.loader-percent {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 85%;
+	text-align: center;
+	font-family: "Space Grotesk", sans-serif;
+	font-size: 2em;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.04em;
+	font-variant-numeric: tabular-nums;
+	color: var(--white);
+	transition: opacity 0.4s ease;
+}
+
+.loader-percent small {
+	font-size: 0.6em;
+	margin-left: 0.1em;
+	opacity: 0.7;
+}
+
+.loader.is-complete .loader-percent {
+	opacity: 0;
+}
+
+/* ---------- 3D laptop ---------- */
+.laptop-halo {
+	position: absolute;
+	left: 50%;
+	top: 40%;
+	width: 30em;
+	height: 20em;
+	margin: -10em 0 0 -15em;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, rgba(236, 72, 153, 0.35), rgba(139, 92, 246, 0.18) 55%, transparent);
+	filter: blur(1em);
+	opacity: var(--screen);
+}
+
+.laptop-scene {
+	position: absolute;
+	inset: 0;
+	perspective: 110em;
+	perspective-origin: 50% 45%;
+}
+
+/* the deck lies on the floor plane: tilted back for the camera, turned on the floor by --turn */
+.laptop {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 24em;
+	height: 15.5em;
+	margin: -7.75em 0 0 -12em;
+	transform-style: preserve-3d;
+	transform: translateY(5.4em) rotateX(62deg) rotateZ(var(--turn));
+}
+
+.laptop > *,
+.laptop-lid > * {
+	position: absolute;
+}
+
+.laptop-floor-glow {
+	left: -7em;
+	top: -2em;
+	width: 38em;
+	height: 22em;
+	transform: translateZ(-0.86em);
+	background:
+		radial-gradient(38% 48% at 24% 62%, rgba(56, 189, 248, 0.6), transparent 72%),
+		radial-gradient(38% 48% at 76% 62%, rgba(236, 72, 153, 0.55), transparent 72%);
+	filter: blur(1.1em);
+}
+
+.laptop-floor-shadow {
+	left: -0.8em;
+	top: 0.2em;
+	width: 25.6em;
+	height: 16.4em;
+	transform: translateZ(-0.82em);
+	border-radius: 1.5em;
+	background: rgba(0, 0, 0, 0.6);
+	filter: blur(0.7em);
+}
+
+.laptop-deck,
+.laptop-deck-light {
+	left: 0;
+	top: 0;
+	width: 24em;
+	height: 15.5em;
+	border-radius: 0.45em 0.45em 0.7em 0.7em;
+}
+
+.laptop-deck {
+	background: linear-gradient(180deg, #252d43 0%, #171d2e 55%, #11151f 100%);
+	box-shadow: inset 0 0 0 0.06em rgba(255, 255, 255, 0.09);
+}
+
+.laptop-deck svg,
+.laptop-display svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.laptop-deck-light {
+	background: radial-gradient(75% 70% at 50% 0%, rgba(251, 113, 133, 0.42), rgba(192, 38, 211, 0.14) 55%, transparent 80%);
+	opacity: var(--light);
+}
+
+.laptop-keys-lit {
+	opacity: var(--light);
+}
+
+/* edges give the base its thickness; they hang down from the deck */
+.laptop-edge-front {
+	left: 0;
+	top: 15.5em;
+	width: 24em;
+	height: 0.8em;
+	transform-origin: 50% 0;
+	transform: rotateX(-90deg);
+	border-radius: 0 0 0.4em 0.4em;
+	background: linear-gradient(90deg, #38bdf8, #c7d2e4 50%, #ec4899);
+}
+
+.laptop-edge-front::after {
+	content: "";
+	position: absolute;
+	left: 43%;
+	top: 0;
+	width: 14%;
+	height: 45%;
+	border-radius: 0 0 1em 1em;
+	background: rgba(5, 11, 26, 0.45);
+}
+
+.laptop-edge-left,
+.laptop-edge-right {
+	top: 0;
+	width: 0.8em;
+	height: 15.5em;
+	transform-origin: 0 50%;
+	transform: rotateY(90deg);
+}
+
+.laptop-edge-left {
+	left: 0;
+	background: linear-gradient(180deg, #1c2438, #38bdf8);
+}
+
+.laptop-edge-right {
+	left: 24em;
+	background: linear-gradient(180deg, #1c2438, #ec4899);
+}
+
+/* the lid rotates about the hinge (its top edge): 0deg is closed, --open swings it up */
+.laptop-lid {
+	left: 0;
+	top: 0;
+	width: 24em;
+	height: 15.5em;
+	transform-style: preserve-3d;
+	transform-origin: 50% 0;
+	transform: translateZ(0.3em) rotateX(var(--open));
+}
+
+.laptop-screen,
+.laptop-shell {
+	inset: 0;
+	-webkit-backface-visibility: hidden;
+	backface-visibility: hidden;
+}
+
+/* inner face, flipped so it reads upright once the lid is open */
+.laptop-screen {
+	transform: rotateX(180deg);
+	border-radius: 0.8em 0.8em 0.45em 0.45em;
+	background: #05070d;
+	box-shadow: inset 0 0 0 0.07em rgba(255, 255, 255, 0.12);
+}
+
+.laptop-screen::before {
+	content: "";
+	position: absolute;
+	left: 50%;
+	top: 0.24em;
+	width: 0.2em;
+	height: 0.2em;
+	margin-left: -0.1em;
+	border-radius: 50%;
+	background: #1f2638;
+}
+
+.laptop-display {
+	position: absolute;
+	left: 0.55em;
+	right: 0.55em;
+	top: 0.55em;
+	bottom: 1.15em;
+	border-radius: 0.2em;
+	overflow: hidden;
+	opacity: var(--screen);
+}
+
+.laptop-welcome {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 24%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: "Space Grotesk", sans-serif;
+	font-size: 2.7em;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: 0.02em;
+	color: #ffffff;
+	text-shadow: 0 0 0.45em rgba(255, 255, 255, 0.6), 0 0.05em 0.25em rgba(30, 16, 51, 0.45);
+}
+
+.laptop-welcome span {
+	display: inline-block;
+	opacity: 0;
+}
+
+.loader.is-complete .laptop-welcome span {
+	animation: laptop-welcome-letter 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: calc(var(--i) * 38ms);
+}
+
+@keyframes laptop-welcome-letter {
+	from {
+		opacity: 0;
+		transform: translateY(0.4em) scale(0.85);
+		filter: blur(0.1em);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+		filter: none;
+	}
+}
+
+/* outer face of the lid */
+.laptop-shell {
+	transform: translateZ(0.5em);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 0.45em 0.45em 0.8em 0.8em;
+	background: linear-gradient(165deg, #2a3350 0%, #161c2d 55%, #0e121d 100%);
+	box-shadow:
+		inset 0.14em 0 0 rgba(56, 189, 248, 0.6),
+		inset -0.14em 0 0 rgba(236, 72, 153, 0.6),
+		inset 0 -0.1em 0 rgba(255, 255, 255, 0.14);
+}
+
+.laptop-logo {
+	font-family: "Space Grotesk", sans-serif;
+	font-size: 3.4em;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: 0.05em;
+	color: transparent;
+	background: linear-gradient(120deg, #38bdf8, #60a5fa 45%, #8b5cf6);
+	-webkit-background-clip: text;
+	background-clip: text;
+	opacity: 0.85;
+}
+
+.laptop-lid-edge {
+	left: 0;
+	top: 15.5em;
+	width: 24em;
+	height: 0.5em;
+	transform-origin: 50% 0;
+	transform: rotateX(90deg);
+	background: linear-gradient(90deg, #38bdf8, #8d9ab3 50%, #ec4899);
+}
+
+.laptop-lid-side {
+	top: 0;
+	width: 0.5em;
+	height: 15.5em;
+	transform-origin: 0 50%;
+	transform: rotateY(-90deg);
+}
+
+.laptop-lid-side-left {
+	left: 0;
+	background: #2d6a8f;
+}
+
+.laptop-lid-side-right {
+	left: 24em;
+	background: #8f2d64;
+}

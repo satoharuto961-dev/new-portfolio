@@ -1,0 +1,191 @@
+.skills-box {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-areas:
+		"front    back"
+		"mobile   data"
+		"ai       ai"
+		"commerce cloud";
+	align-items: stretch;
+	gap: 1.25rem;
+}
+
+/* explicit placement so every row is filled, no empty cells */
+.skill-category.front-end { grid-area: front; }
+.skill-category.back-end { grid-area: back; }
+.skill-category.mobile-development { grid-area: mobile; }
+.skill-category.databases { grid-area: data; }
+.skill-category.ai-engineering { grid-area: ai; }
+.skill-category.e-commerce-development { grid-area: commerce; }
+.skill-category.cloud-devops { grid-area: cloud; }
+
+.skill-category {
+	--cat: var(--accent);
+	--cat-soft: rgba(56, 189, 248, 0.12);
+	position: relative;
+	padding: 1.5rem 1.4rem;
+	border-radius: var(--radius-lg);
+	border: 1px solid var(--border);
+	background: var(--bg-card);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	overflow: hidden;
+	transition: border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.skill-category::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 3px;
+	background: var(--cat);
+	opacity: 0.8;
+}
+
+.skill-category:hover {
+	border-color: color-mix(in srgb, var(--cat) 45%, transparent);
+	transform: translateY(-4px);
+	box-shadow: 0 24px 60px rgba(var(--shadow-rgb), calc(0.5 * var(--shadow-strength)));
+}
+
+.skill-category.ai-engineering {
+	background:
+		radial-gradient(80% 120% at 100% 0%, rgba(52, 211, 153, 0.1), transparent 60%),
+		var(--bg-card);
+}
+
+.category-head {
+	display: flex;
+	align-items: center;
+	gap: 0.8rem;
+	margin-bottom: 1.1rem;
+}
+
+.category-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 12px;
+	background: var(--cat-soft);
+	color: var(--cat);
+	font-size: 1.3rem;
+}
+
+.category-title {
+	font-size: 1.05rem;
+	font-weight: 600;
+	color: var(--white);
+	letter-spacing: -0.01em;
+	flex: 1;
+}
+
+.category-count {
+	font-family: "Space Grotesk", sans-serif;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	color: var(--cat);
+	padding: 0.2rem 0.6rem;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--cat) 35%, transparent);
+}
+
+.category-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.55rem;
+}
+
+.skill-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 0.85rem;
+	border-radius: 999px;
+	font-size: 0.84rem;
+	font-weight: 500;
+	color: var(--text-soft);
+	background: rgba(var(--tint-rgb), 0.03);
+	border: 1px solid var(--border);
+	cursor: default;
+	transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.chip-icon {
+	display: inline-flex;
+	align-items: center;
+	font-size: 1rem;
+	color: var(--cat);
+	transition: color 0.2s ease;
+}
+
+.skill-chip:hover {
+	transform: translateY(-3px);
+	background: var(--cat);
+	border-color: var(--cat);
+	color: #04101f;
+	box-shadow: 0 12px 28px color-mix(in srgb, var(--cat) 35%, transparent);
+}
+
+.skill-chip:hover .chip-icon {
+	color: #04101f;
+}
+
+/* Category accents */
+.skill-category.front-end {
+	--cat: #38bdf8;
+	--cat-soft: rgba(56, 189, 248, 0.12);
+}
+.skill-category.back-end {
+	--cat: #34d399;
+	--cat-soft: rgba(52, 211, 153, 0.12);
+}
+.skill-category.mobile-development {
+	--cat: #a78bfa;
+	--cat-soft: rgba(167, 139, 250, 0.14);
+}
+.skill-category.ai-engineering {
+	--cat: #f472b6;
+	--cat-soft: rgba(244, 114, 182, 0.14);
+}
+.skill-category.e-commerce-development {
+	--cat: #fb923c;
+	--cat-soft: rgba(251, 146, 60, 0.14);
+}
+.skill-category.databases {
+	--cat: #2dd4bf;
+	--cat-soft: rgba(45, 212, 191, 0.14);
+}
+.skill-category.cloud-devops {
+	--cat: #facc15;
+	--cat-soft: rgba(250, 204, 21, 0.14);
+}
+
+/* Media Queries */
+@media screen and (max-width: 800px) {
+	.skills-box {
+		grid-template-columns: 1fr;
+		grid-template-areas:
+			"front"
+			"back"
+			"mobile"
+			"data"
+			"ai"
+			"commerce"
+			"cloud";
+	}
+}
+
+@media screen and (max-width: 500px) {
+	.skill-category {
+		padding: 1.2rem 1rem;
+	}
+	.skill-chip {
+		font-size: 0.78rem;
+		padding: 0.45rem 0.7rem;
+	}
+}
