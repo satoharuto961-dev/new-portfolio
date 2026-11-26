@@ -75,6 +75,17 @@
 	visibility: hidden;
 }
 
+/* the laptop's body is dark in both themes; under the light theme's veil it would sit
+   mid-grey behind dark copy, so that veil is heavier */
+[data-theme="light"] .intro--3d .hero-overlay {
+	background: linear-gradient(
+		180deg,
+		rgba(var(--bg-rgb), 0.8) 0%,
+		rgba(var(--bg-rgb), 0.86) 60%,
+		rgba(var(--bg-rgb), 0.3) 100%
+	);
+}
+
 @media (max-height: 800px) {
 	.intro--3d .hero-scroll-hint {
 		display: none;
