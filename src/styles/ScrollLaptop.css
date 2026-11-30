@@ -224,7 +224,7 @@
 
 /* opaque, so while it covers the screen the page underneath is not composited at all */
 .device-wallpaper {
-	background: #1e1033;
+	background: #03040c;
 }
 
 .device-wallpaper svg {

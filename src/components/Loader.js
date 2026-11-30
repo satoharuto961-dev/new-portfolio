@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { KeyboardDeck, SunsetWallpaper } from "./LaptopArt";
+import { KeyboardDeck, SpaceWallpaper } from "./LaptopArt";
 import "../styles/Loader.css";
 
 // timeline (ms): the laptop unfolds while the ring fills, "Welcome" shows on its screen, then the loader fades out
@@ -100,7 +100,7 @@ const Loader = ({ onComplete }) => {
 						<div className="laptop-lid">
 							<div className="laptop-screen">
 								<div className="laptop-display">
-									<SunsetWallpaper idPrefix="loader" glare />
+									<SpaceWallpaper idPrefix="loader" glare />
 									<div className="laptop-welcome">
 										{WELCOME.map((letter, i) => (
 											<span key={i} style={{ "--i": i }}>

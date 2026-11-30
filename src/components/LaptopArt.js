@@ -202,28 +202,124 @@ export const KeyboardDeck = ({ idPrefix, layer = "all", litClassName }) => {
 	);
 };
 
-/** Sunset wallpaper shown on the laptop screen. `glare` adds a faint glass reflection. */
-export const SunsetWallpaper = ({ idPrefix, preserveAspectRatio = "none", glare = false }) => (
-	<svg viewBox="0 0 229 138" preserveAspectRatio={preserveAspectRatio} aria-hidden="true">
-		<defs>
-			<linearGradient id={`${idPrefix}-wall`} x1="0" y1="0" x2="0.35" y2="1">
-				<stop offset="0" stopColor="#38bdf8" />
-				<stop offset="0.38" stopColor="#8b5cf6" />
-				<stop offset="0.64" stopColor="#ec4899" />
-				<stop offset="0.84" stopColor="#f97316" />
-				<stop offset="1" stopColor="#fbbf24" />
-			</linearGradient>
-			<radialGradient id={`${idPrefix}-sun`} cx="0.5" cy="0.5" r="0.5">
-				<stop offset="0" stopColor="#fef3c7" stopOpacity="0.95" />
-				<stop offset="0.35" stopColor="#fde68a" stopOpacity="0.6" />
-				<stop offset="1" stopColor="#fb923c" stopOpacity="0" />
-			</radialGradient>
-		</defs>
-		<rect width="229" height="138" fill={`url(#${idPrefix}-wall)`} />
-		<circle cx="160" cy="114" r="36" fill={`url(#${idPrefix}-sun)`} />
-		<circle cx="160" cy="113" r="9" fill="#fff7d6" />
-		<path d="M0 120 C 36 109, 64 116, 92 112 S 154 103, 184 113 S 214 115, 229 108 L229 138 L0 138 Z" fill="#5b21b6" opacity="0.9" />
-		<path d="M0 128 C 27 121, 53 126, 83 122 S 134 117, 167 124 S 211 125, 229 120 L229 138 L0 138 Z" fill="#1e1033" />
-		{glare && <polygon points="0,0 108,0 50,138 0,138" fill="#ffffff" opacity="0.06" />}
-	</svg>
-);
+// Stars for the wallpaper, from a fixed seed so every render (and both laptops) shows the same sky.
+const STARS = (() => {
+	let seed = 20261130;
+	const random = () => {
+		seed = (seed + 0x6d2b79f5) | 0;
+		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+	return Array.from({ length: 150 }, () => {
+		const size = random();
+		return {
+			x: (random() * 229).toFixed(1),
+			y: (random() * 138).toFixed(1),
+			r: (0.12 + size * size * 0.5).toFixed(2), // mostly faint pinpricks, a few brighter ones
+			o: (0.35 + random() * 0.65).toFixed(2),
+			tint: random() < 0.2 ? (random() < 0.5 ? "#bae6fd" : "#ddd6fe") : "#ffffff",
+		};
+	});
+})();
+
+// a few bright stars with a soft halo and a four-point glint
+const BRIGHT_STARS = [
+	[38, 26, 1],
+	[121, 18, 0.8],
+	[205, 52, 0.9],
+	[72, 98, 0.7],
+	[160, 34, 0.6],
+];
+
+/** Deep-space wallpaper shown on the laptop screen. `glare` adds a faint glass reflection. */
+export const SpaceWallpaper = ({ idPrefix, preserveAspectRatio = "none", glare = false }) => {
+	const id = (name) => `${idPrefix}-${name}`;
+	const url = (name) => `url(#${id(name)})`;
+	return (
+		<svg viewBox="0 0 229 138" preserveAspectRatio={preserveAspectRatio} aria-hidden="true">
+			<defs>
+				<linearGradient id={id("space")} x1="0" y1="0" x2="0.3" y2="1">
+					<stop offset="0" stopColor="#03040c" />
+					<stop offset="0.55" stopColor="#070a1f" />
+					<stop offset="1" stopColor="#0d0824" />
+				</linearGradient>
+				{[
+					["violet", "#7c3aed", 0.55],
+					["blue", "#0284c7", 0.4],
+					["pink", "#c026d3", 0.32],
+					["band", "#c7d2fe", 0.12],
+				].map(([name, color, opacity]) => (
+					<radialGradient key={name} id={id(name)} cx="0.5" cy="0.5" r="0.5">
+						<stop offset="0" stopColor={color} stopOpacity={opacity} />
+						<stop offset="0.45" stopColor={color} stopOpacity={opacity * 0.45} />
+						<stop offset="1" stopColor={color} stopOpacity="0" />
+					</radialGradient>
+				))}
+				<radialGradient id={id("halo")} cx="0.5" cy="0.5" r="0.5">
+					<stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
+					<stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+				</radialGradient>
+				{/* planet lit from the upper left, its night side fading into space */}
+				<radialGradient id={id("planet")} cx="0.3" cy="0.25" r="0.85">
+					<stop offset="0" stopColor="#8b5cf6" />
+					<stop offset="0.35" stopColor="#4c1d95" />
+					<stop offset="0.75" stopColor="#1e1145" />
+					<stop offset="1" stopColor="#090616" />
+				</radialGradient>
+				<radialGradient id={id("atmosphere")} cx="0.5" cy="0.5" r="0.5">
+					<stop offset="0.82" stopColor="#a78bfa" stopOpacity="0" />
+					<stop offset="0.9" stopColor="#a78bfa" stopOpacity="0.35" />
+					<stop offset="1" stopColor="#a78bfa" stopOpacity="0" />
+				</radialGradient>
+				<linearGradient id={id("ring")} x1="0" y1="0" x2="1" y2="0">
+					<stop offset="0" stopColor="#c4b5fd" stopOpacity="0.1" />
+					<stop offset="0.35" stopColor="#e9d5ff" stopOpacity="0.7" />
+					<stop offset="1" stopColor="#7dd3fc" stopOpacity="0.15" />
+				</linearGradient>
+				<radialGradient id={id("moon")} cx="0.35" cy="0.3" r="0.8">
+					<stop offset="0" stopColor="#e2e8f0" />
+					<stop offset="1" stopColor="#334155" />
+				</radialGradient>
+			</defs>
+
+			<rect width="229" height="138" fill={url("space")} />
+
+			{/* nebula clouds and a faint band of the galaxy across the sky */}
+			<ellipse cx="62" cy="44" rx="78" ry="42" fill={url("violet")} transform="rotate(-18 62 44)" />
+			<ellipse cx="150" cy="78" rx="70" ry="38" fill={url("blue")} transform="rotate(12 150 78)" />
+			<ellipse cx="196" cy="24" rx="48" ry="26" fill={url("pink")} />
+			<ellipse cx="114" cy="62" rx="150" ry="22" fill={url("band")} transform="rotate(-24 114 62)" />
+
+			{STARS.map((star) => (
+				<circle key={`${star.x}-${star.y}`} cx={star.x} cy={star.y} r={star.r} fill={star.tint} fillOpacity={star.o} />
+			))}
+			{BRIGHT_STARS.map(([x, y, k]) => (
+				<g key={`${x}-${y}`}>
+					<circle cx={x} cy={y} r={4 * k} fill={url("halo")} />
+					<path
+						d={`M${x - 3.2 * k} ${y}H${x + 3.2 * k}M${x} ${y - 3.2 * k}V${y + 3.2 * k}`}
+						stroke="#ffffff"
+						strokeOpacity="0.55"
+						strokeWidth="0.18"
+						strokeLinecap="round"
+					/>
+					<circle cx={x} cy={y} r={0.55 * k} fill="#ffffff" />
+				</g>
+			))}
+
+			{/* ringed planet low on the right, with a small moon */}
+			<g transform="rotate(-14 184 104)">
+				{/* far half of the ring, behind the planet */}
+				<path d="M150 104 A34 7 0 0 1 218 104" fill="none" stroke={url("ring")} strokeWidth="1.6" />
+				<circle cx="184" cy="104" r="22" fill={url("planet")} />
+				<circle cx="184" cy="104" r="24.5" fill={url("atmosphere")} />
+				{/* near half of the ring, across the planet's face */}
+				<path d="M150 104 A34 7 0 0 0 218 104" fill="none" stroke={url("ring")} strokeWidth="1.6" />
+			</g>
+			<circle cx="148" cy="122" r="3" fill={url("moon")} />
+
+			{glare && <polygon points="0,0 108,0 50,138 0,138" fill="#ffffff" opacity="0.045" />}
+		</svg>
+	);
+};

@@ -2,7 +2,7 @@ import React from "react";
 import { Element } from "react-scroll";
 import { FiMaximize, FiMonitor } from "react-icons/fi";
 import useScrollLaptop from "../hooks/useScrollLaptop";
-import { KeyboardDeck, SunsetWallpaper } from "./LaptopArt";
+import { KeyboardDeck, SpaceWallpaper } from "./LaptopArt";
 import "../styles/ScrollLaptop.css";
 
 /**
@@ -62,7 +62,7 @@ const ScrollLaptop = ({ hero, children }) => {
 								</div>
 								{enabled && (
 									<div ref={refs.wallpaper} className="device-part device-wallpaper" aria-hidden="true">
-										<SunsetWallpaper idPrefix="device" preserveAspectRatio="xMidYMid slice" glare />
+										<SpaceWallpaper idPrefix="device" preserveAspectRatio="xMidYMid slice" glare />
 									</div>
 								)}
 							</div>
