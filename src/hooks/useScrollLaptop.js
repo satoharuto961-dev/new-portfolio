@@ -35,6 +35,7 @@ const PHASE = {
 	parallax: [0.5, 0.9], // pointer tilt fades out
 	backdrop: [0.9, 1], // screen backdrop clears so the page background shows through
 	expand: [0.84, 1], // windows taller than the screen: the display grows, the body fades
+	notch: [0.78, 0.94], // camera notch clears before it would sit over the page's navbar
 };
 
 const PAGE_CLICKABLE_FROM = 0.45; // before this the page is still under the lid or the wallpaper
@@ -64,13 +65,13 @@ const paintFloor = (canvas) => {
 	const { width: w, height: h } = canvas;
 	ctx.clearRect(0, 0, w, h);
 
-	const glow = (cx, cy, rgb) => {
+	const glow = (cx, cy, rx, ry, rgb, alpha) => {
 		ctx.save();
 		ctx.translate(cx * w, cy * h);
-		ctx.scale(0.34 * w, 0.44 * h);
+		ctx.scale(rx * w, ry * h);
 		const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-		gradient.addColorStop(0, `rgba(${rgb}, 0.5)`);
-		gradient.addColorStop(0.55, `rgba(${rgb}, 0.16)`);
+		gradient.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+		gradient.addColorStop(0.55, `rgba(${rgb}, ${alpha * 0.3})`);
 		gradient.addColorStop(1, `rgba(${rgb}, 0)`);
 		ctx.fillStyle = gradient;
 		ctx.beginPath();
@@ -78,14 +79,15 @@ const paintFloor = (canvas) => {
 		ctx.fill();
 		ctx.restore();
 	};
-	glow(0.25, 0.6, "56, 189, 248");
-	glow(0.75, 0.6, "236, 72, 153");
+	// soft ambient light on the desk, and the screen's glow spilling out in front of the base
+	glow(0.5, 0.5, 0.42, 0.5, "148, 163, 184", 0.14);
+	glow(0.5, 0.84, 0.3, 0.2, "196, 181, 253", 0.22);
 
 	// only the blurred shadow of this rectangle lands on the canvas; the rectangle is drawn off it
 	const x = 0.2 * w;
 	const y = 0.11 * h;
-	ctx.shadowColor = "rgba(0, 0, 0, 0.62)";
-	ctx.shadowBlur = 0.03 * w;
+	ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+	ctx.shadowBlur = 0.025 * w;
 	ctx.shadowOffsetX = 2 * w;
 	ctx.fillStyle = "#000";
 	ctx.beginPath();
@@ -109,6 +111,7 @@ const useScrollLaptop = () => {
 			deckLight: createRef(),
 			backdrop: createRef(),
 			wallpaper: createRef(),
+			notch: createRef(),
 		}),
 		[]
 	);
@@ -250,6 +253,7 @@ const useScrollLaptop = () => {
 			write(el.content, "pointer-events", p < PAGE_CLICKABLE_FROM ? "none" : "auto");
 			fade(el.wallpaper, 1 - ease(PHASE.wallpaper, p));
 			fade(el.backdrop, 1 - ease(PHASE.backdrop, p));
+			fade(el.notch, 1 - ease(PHASE.notch, p));
 
 			// a window taller than the screen: the display grows to fill it while the body fades away
 			const expand = g.height < g.viewport ? ease(PHASE.expand, p) : 0;

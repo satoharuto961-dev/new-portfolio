@@ -59,6 +59,9 @@ const ScrollLaptop = ({ hero, children }) => {
 									</div>
 								)}
 							</div>
+
+							{/* camera notch cut into the top of the screen */}
+							{enabled && <div ref={refs.notch} className="device-part device-notch" aria-hidden="true" />}
 						</div>
 					</div>
 				</div>
