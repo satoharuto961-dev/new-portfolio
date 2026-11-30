@@ -32,8 +32,9 @@ const keyRect = (x, y, w, h, label, align = "center") => ({ x, y, w, h, label, a
 
 const KEYS = (() => {
 	const keys = [];
-	let y = KB_TOP;
+	let rowTop = KB_TOP;
 	for (const row of KEY_ROWS) {
+		const y = rowTop; // fixed for this row, so the callback below never sees it change
 		const h = row.height || KEY_H;
 		const units = row.keys.reduce((sum, [, w = 1]) => sum + w, 0);
 		const span = KB_WIDTH - GAP * (row.keys.length - 1);
@@ -55,7 +56,7 @@ const KEYS = (() => {
 			}
 			x += width + GAP;
 		});
-		y += h + GAP;
+		rowTop += h + GAP;
 	}
 	return keys;
 })();
