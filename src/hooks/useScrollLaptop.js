@@ -6,9 +6,10 @@ import { DECK_RATIO } from "../components/LaptopArt";
  *
  * The page content lives inside the laptop's screen. While the visitor scrolls through
  * the intro the laptop is pinned and its pose follows the scroll position: half closed
- * behind the hero copy, then open and facing the camera, then pushed in until the screen
- * sits exactly over the viewport. At that point every transform is the identity, so the
- * pin releases into ordinary scrolling with the content already in place.
+ * behind the hero copy, then open and facing the camera, then brought up flat to the
+ * camera at its natural size, its screen framing the page column with the rim and a strip
+ * of keyboard still in view. The laptop then stays put and further scrolling moves the
+ * page up the screen, one pixel per pixel scrolled.
  */
 
 // Only where it can be driven by a wheel or trackpad and motion is welcome; phones,
@@ -16,8 +17,14 @@ import { DECK_RATIO } from "../components/LaptopArt";
 const ENABLE_QUERY =
 	"(min-width: 900px) and (min-height: 600px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
-// The screen takes the window's aspect ratio, within what still reads as a laptop.
-const MIN_ASPECT = 1.25;
+// Screen size once the intro has played: as wide as the page column (.container is
+// 1200px with 4rem padding), clear of the round buttons at the window's right edge, and
+// as tall as fits with the rim above and a strip of keyboard below.
+const SCREEN_MAX_W = 1160;
+const SIDE_CLEARANCE = 90; // px either side of the screen; keeps the rim clear of the round buttons
+const TOP_GAP = 18; // px between the window top and the lid
+const KEYBOARD_PEEK = 44; // px of the base left in view under the lid
+const MIN_ASPECT = 1.25; // within this the shape still reads as a laptop
 const MAX_ASPECT = 2;
 
 const SMOOTHING_MS = 90; // time constant of the easing that trails the scroll position
@@ -31,11 +38,9 @@ const PHASE = {
 	turn: [0.08, 0.6], // camera swings round to the front
 	lid: [0.12, 0.58], // lid opens
 	wallpaper: [0.34, 0.56], // wallpaper dissolves into the page
-	zoom: [0.6, 1], // push in until the screen is the viewport
+	zoom: [0.6, 1], // laptop comes up flat to the camera at its natural size
 	parallax: [0.5, 0.9], // pointer tilt fades out
-	backdrop: [0.9, 1], // screen backdrop clears so the page background shows through
-	expand: [0.84, 1], // windows taller than the screen: the display grows, the body fades
-	notch: [0.78, 0.94], // camera notch clears before it would sit over the page's navbar
+	notch: [0.78, 0.94], // camera notch clears so it never covers the page
 };
 
 const PAGE_CLICKABLE_FROM = 0.45; // before this the page is still under the lid or the wallpaper
@@ -112,6 +117,7 @@ const useScrollLaptop = () => {
 			backdrop: createRef(),
 			wallpaper: createRef(),
 			notch: createRef(),
+			track: createRef(),
 		}),
 		[]
 	);
@@ -129,7 +135,6 @@ const useScrollLaptop = () => {
 		if (!enabled) return undefined;
 
 		const el = Object.fromEntries(Object.entries(refs).map(([name, ref]) => [name, ref.current]));
-		const bodyParts = el.model.querySelectorAll("[data-device-body]");
 
 		// The hero's pieces are faded by writing to each one. Driving them through a custom
 		// property on the section would restyle every element inside it on every frame.
@@ -161,24 +166,37 @@ const useScrollLaptop = () => {
 		const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
 
 		const measure = () => {
-			const width = el.stage.clientWidth;
+			const stageWidth = el.stage.clientWidth;
 			const viewport = window.innerHeight;
-			const height = Math.round(width / clamp(width / viewport, MIN_ASPECT, MAX_ASPECT));
+
+			// the laptop's size once the intro has played (see SCREEN_MAX_W); the bezel and the chin
+			// under the screen scale with the width (1.1 and 2.4 units below)
+			let width = Math.min(SCREEN_MAX_W, stageWidth - 2 * SIDE_CLEARANCE);
+			let height = viewport - TOP_GAP - width * 0.035 - KEYBOARD_PEEK;
+			width = Math.min(width, height * MAX_ASPECT);
+			height = Math.min(height, width / MIN_ASPECT); // a tall window shows more of the keyboard instead
+			width = Math.round(width);
+			height = Math.round(height);
+
 			const unit = width / 100;
 			const g = { width, viewport, height, bezel: unit * 1.1, chin: unit * 2.4, lidDepth: unit * 0.9, baseDepth: unit * 1.5 };
 			g.lidWidth = width + 2 * g.bezel;
 			g.lidHeight = g.bezel + height + g.chin;
 			g.hinge = height + g.chin;
 			g.deck = g.lidWidth / DECK_RATIO;
+			g.top = Math.round(TOP_GAP + g.bezel); // where the screen's top edge ends up
 			g.length = el.spacer.offsetHeight;
+			g.range = Math.max(0, el.content.offsetHeight - height); // how far the page scrolls on the screen
 
-			// open pose: the whole laptop fits the window, centred
+			// open pose: the whole laptop fits the window, centred, at much the size it had when the
+			// screen was as wide as the window
 			const reach = g.lidHeight + g.deck * Math.sin((-OPEN_POSE.rx * Math.PI) / 180) * 1.25 + g.baseDepth;
-			g.openScale = Math.min(0.52, (viewport * 0.8) / reach);
+			g.openScale = Math.min((0.52 * stageWidth) / width, (viewport * 0.8) / reach);
 			g.openHingeY = (viewport - reach * g.openScale) / 2 + g.lidHeight * g.openScale;
 
 			const vars = {
 				"--device-unit": unit,
+				"--device-screen-w": width,
 				"--device-screen-h": height,
 				"--device-bezel": g.bezel,
 				"--device-chin": g.chin,
@@ -188,16 +206,17 @@ const useScrollLaptop = () => {
 				"--device-lid-h": g.lidHeight,
 				"--device-hinge": g.hinge,
 				"--device-deck": g.deck,
-				"--device-perspective": width * 1.6,
+				"--device-perspective": stageWidth * 1.6,
 				"--device-eye": viewport * 0.46,
 			};
 			for (const [name, value] of Object.entries(vars)) write(el.stage, name, `${value.toFixed(2)}px`);
 			geo = g;
 
-			// the display is clipped during the intro, so the pin carries the page's full height
-			write(el.pin, "min-height", `${el.content.offsetHeight}px`);
+			// the page scrolls on the screen while the pin holds the laptop in place; this track gives
+			// that scrolling its length
+			write(el.track, "height", `${g.range}px`);
 
-			// scroll targets at the sections' positions once the intro has played
+			// scroll targets: where each section sits at the top of the screen
 			const next = [{ name: "home", top: 0, height: g.length }];
 			for (const section of el.content.children) {
 				if (section.id) next.push({ name: section.id, top: g.length + section.offsetTop, height: section.offsetHeight });
@@ -215,14 +234,14 @@ const useScrollLaptop = () => {
 			const turn = ease(PHASE.turn, p);
 			const zoom = ease(PHASE.zoom, p);
 
-			// hero pose -> open pose -> identity
+			// hero pose -> open pose -> flat to the camera at natural size, screen top at g.top
 			let scale = lerp(g.openScale * HERO_POSE.scale, g.openScale, turn);
 			let hingeY = lerp(g.viewport * HERO_POSE.hingeY, g.openHingeY, turn);
 			let rx = lerp(HERO_POSE.rx, OPEN_POSE.rx, turn);
 			let ry = lerp(HERO_POSE.ry, OPEN_POSE.ry, turn);
 			let lid = lerp(HERO_POSE.lid, OPEN_POSE.lid, ease(PHASE.lid, p));
 			scale = Math.exp(lerp(Math.log(scale), 0, zoom)); // geometric, so the push-in keeps a steady pace
-			hingeY = lerp(hingeY, g.hinge, zoom);
+			hingeY = lerp(hingeY, g.hinge + g.top, zoom);
 			rx = lerp(rx, 0, zoom);
 			ry = lerp(ry, 0, zoom);
 			lid = lerp(lid, 0, zoom);
@@ -252,17 +271,17 @@ const useScrollLaptop = () => {
 			// rasterised when the wallpaper dissolves into it
 			write(el.content, "pointer-events", p < PAGE_CLICKABLE_FROM ? "none" : "auto");
 			fade(el.wallpaper, 1 - ease(PHASE.wallpaper, p));
-			fade(el.backdrop, 1 - ease(PHASE.backdrop, p));
 			fade(el.notch, 1 - ease(PHASE.notch, p));
 
-			// a window taller than the screen: the display grows to fill it while the body fades away
-			const expand = g.height < g.viewport ? ease(PHASE.expand, p) : 0;
-			write(el.display, "height", `${lerp(g.height, Math.max(g.height, g.viewport), expand).toFixed(1)}px`);
-			const body = 1 - clamp(expand / 0.8);
-			for (const part of bodyParts) write(part, "opacity", body.toFixed(3));
-
 			// screen light on the keyboard follows the lid
-			write(el.deckLight, "opacity", (clamp((lid + 70) / 60) * body).toFixed(3));
+			write(el.deckLight, "opacity", clamp((lid + 70) / 60).toFixed(3));
+		};
+
+		// past the intro the page moves up the screen as far as the visitor has scrolled; written
+		// straight from the scroll event, not eased, so it tracks the wheel like native scrolling
+		const scrollPage = () => {
+			const offset = Math.round(clamp(window.scrollY - geo.length, 0, geo.range));
+			write(el.content, "transform", `translate3d(0px, ${-offset}px, 0px)`);
 		};
 
 		const render = () => {
@@ -299,6 +318,7 @@ const useScrollLaptop = () => {
 			target = clamp(window.scrollY / geo.length);
 			// well past the end (jump links, restored scroll position): skip the rest of the zoom
 			if (window.scrollY > geo.length + SNAP_PAST_END) current = 1;
+			scrollPage();
 			kick();
 		};
 
@@ -307,6 +327,7 @@ const useScrollLaptop = () => {
 			target = clamp(window.scrollY / geo.length);
 			current = target;
 			render();
+			scrollPage();
 		};
 
 		const onPointerMove = (event) => {
@@ -315,13 +336,21 @@ const useScrollLaptop = () => {
 			if (!done) kick();
 		};
 
-		// keyboard focus landing in the page while it is still inside the laptop: play the intro
-		// out and continue to where the focused element sits
+		// keyboard focus landing on part of the page that is not on the screen (or before the intro
+		// has played): scroll the window so the focused element comes up the screen
 		const onFocusIn = (event) => {
-			if (done) return;
 			let top = 0;
 			for (let node = event.target; node && node !== el.content; node = node.offsetParent) top += node.offsetTop;
-			window.scrollTo({ top: Math.ceil(geo.length + Math.max(0, top - geo.viewport / 3)) });
+			const shown = window.scrollY - geo.length;
+			if (done && top >= shown && top + event.target.offsetHeight <= shown + geo.height) return;
+			window.scrollTo({ top: Math.ceil(geo.length + clamp(top - geo.height / 3, 0, geo.range)) });
+		};
+
+		// the display clips the page, which makes it a scroll container the browser may scroll on its
+		// own to reveal a focused element; the page is positioned by scrollPage alone
+		const onDisplayScroll = () => {
+			el.display.scrollTop = 0;
+			el.display.scrollLeft = 0;
 		};
 
 		// the fade-in is dropped once it has run, so the stage is not kept as a separate surface
@@ -334,13 +363,18 @@ const useScrollLaptop = () => {
 		target = clamp(window.scrollY / geo.length);
 		current = target;
 		render();
+		scrollPage();
 
-		const observer = new ResizeObserver(measure);
+		const observer = new ResizeObserver(() => {
+			measure();
+			scrollPage();
+		});
 		observer.observe(el.content);
 		window.addEventListener("scroll", onScroll, { passive: true });
 		window.addEventListener("resize", onResize);
 		window.addEventListener("mousemove", onPointerMove, { passive: true });
 		el.content.addEventListener("focusin", onFocusIn);
+		el.display.addEventListener("scroll", onDisplayScroll);
 		el.stage.addEventListener("animationend", onArrived);
 
 		return () => {
@@ -350,6 +384,7 @@ const useScrollLaptop = () => {
 			window.removeEventListener("resize", onResize);
 			window.removeEventListener("mousemove", onPointerMove);
 			el.content.removeEventListener("focusin", onFocusIn);
+			el.display.removeEventListener("scroll", onDisplayScroll);
 			el.stage.removeEventListener("animationend", onArrived);
 			for (const [node, props] of written) for (const prop of Object.keys(props)) node.style.removeProperty(prop);
 			el.intro.removeAttribute("data-done");

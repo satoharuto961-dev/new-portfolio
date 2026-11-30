@@ -8,9 +8,10 @@ import "../styles/ScrollLaptop.css";
  * Homepage shell: the hero, and a 3D laptop whose screen holds the rest of the page.
  *
  * `hero` is the hero section and `children` are the sections shown on the screen. Scrolling
- * fades the hero, opens the laptop and pushes in until the screen is the viewport (the pose
- * is driven by useScrollLaptop). Where that intro is not enabled, only the wrappers around
- * the hero and the sections are rendered and they lay out as a plain page.
+ * fades the hero, opens the laptop and brings it up to the camera until its screen frames
+ * the page column; from there the page scrolls on that screen (all driven by
+ * useScrollLaptop). Where that intro is not enabled, only the wrappers around the hero and
+ * the sections are rendered and they lay out as a plain page.
  */
 const ScrollLaptop = ({ hero, children }) => {
 	const { refs, enabled, anchors } = useScrollLaptop();
@@ -25,16 +26,16 @@ const ScrollLaptop = ({ hero, children }) => {
 						{enabled && (
 							<div className="device-base" aria-hidden="true">
 								{/* light and shadow under the base, painted once by the hook */}
-								<canvas ref={refs.floor} className="device-floor" data-device-body width="336" height="192" />
-								<div className="device-deck" data-device-body>
+								<canvas ref={refs.floor} className="device-floor" width="336" height="192" />
+								<div className="device-deck">
 									<KeyboardDeck idPrefix="deck" layer="dark" />
 								</div>
 								<div ref={refs.deckLight} className="device-deck-light">
 									<KeyboardDeck idPrefix="deck-lit" layer="lit" />
 								</div>
-								<div className="device-edge-front" data-device-body />
-								<div className="device-edge-side is-left" data-device-body />
-								<div className="device-edge-side is-right" data-device-body />
+								<div className="device-edge-front" />
+								<div className="device-edge-side is-left" />
+								<div className="device-edge-side is-right" />
 							</div>
 						)}
 
@@ -42,9 +43,9 @@ const ScrollLaptop = ({ hero, children }) => {
 						<div ref={refs.lid} className="device-lid">
 							{enabled && (
 								<>
-									<div className="device-part device-lid-top" data-device-body aria-hidden="true" />
-									<div className="device-part device-lid-side is-left" data-device-body aria-hidden="true" />
-									<div className="device-part device-lid-side is-right" data-device-body aria-hidden="true" />
+									<div className="device-part device-lid-top" aria-hidden="true" />
+									<div className="device-part device-lid-side is-left" aria-hidden="true" />
+									<div className="device-part device-lid-side is-right" aria-hidden="true" />
 								</>
 							)}
 
@@ -67,8 +68,10 @@ const ScrollLaptop = ({ hero, children }) => {
 				</div>
 			</div>
 
-			{/* scroll track for the intro, and scroll targets where the sections sit once it has played */}
+			{/* scroll track for the intro, then for the page scrolling on the laptop's screen, and
+			    scroll targets where each section reaches the top of that screen */}
 			{enabled && <div ref={refs.spacer} className="intro-spacer" />}
+			{enabled && <div ref={refs.track} className="intro-track" />}
 			{enabled &&
 				anchors.map((anchor) => (
 					<Element
