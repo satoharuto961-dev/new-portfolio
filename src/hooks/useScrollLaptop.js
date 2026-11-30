@@ -17,15 +17,16 @@ import { DECK_RATIO } from "../components/LaptopArt";
 const ENABLE_QUERY =
 	"(min-width: 900px) and (min-height: 600px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
-// Screen size once the intro has played: as wide as the page column (.container is
-// 1200px with 4rem padding), clear of the round buttons at the window's right edge, and
-// as tall as fits with the rim above and a strip of keyboard below.
-const SCREEN_MAX_W = 1160;
+// Screen size once the intro has played: as tall as fits with the rim above and a strip of
+// keyboard below, and as wide as a laptop screen of that height, unless that would run
+// into the round buttons at the window's right edge.
+const SCREEN_ASPECT = 1.66; // width / height of the screen
+const PAGE_COLUMN_W = 1160; // but never narrower than the page column (.container is 1200px less padding)
+const MAX_ASPECT = 2; // a short window: wider than this no longer reads as a laptop
 const SIDE_CLEARANCE = 90; // px either side of the screen; keeps the rim clear of the round buttons
 const TOP_GAP = 18; // px between the window top and the lid
 const KEYBOARD_PEEK = 44; // px of the base left in view under the lid
-const MIN_ASPECT = 1.25; // within this the shape still reads as a laptop
-const MAX_ASPECT = 2;
+const MIN_ASPECT = 1.25; // narrower than this no longer reads as a laptop
 
 const SMOOTHING_MS = 90; // time constant of the easing that trails the scroll position
 const SNAP_PAST_END = 120; // px scrolled past the intro before the rest of the zoom is skipped
@@ -169,12 +170,13 @@ const useScrollLaptop = () => {
 			const stageWidth = el.stage.clientWidth;
 			const viewport = window.innerHeight;
 
-			// the laptop's size once the intro has played (see SCREEN_MAX_W); the bezel and the chin
-			// under the screen scale with the width (1.1 and 2.4 units below)
-			let width = Math.min(SCREEN_MAX_W, stageWidth - 2 * SIDE_CLEARANCE);
-			let height = viewport - TOP_GAP - width * 0.035 - KEYBOARD_PEEK;
-			width = Math.min(width, height * MAX_ASPECT);
-			height = Math.min(height, width / MIN_ASPECT); // a tall window shows more of the keyboard instead
+			// the laptop's size once the intro has played (see SCREEN_ASPECT); the bezel and the chin
+			// under the screen scale with the width (1.1 and 2.4 units below), so together they
+			// take 0.035 of it from the height available
+			let height = (viewport - TOP_GAP - KEYBOARD_PEEK) / (1 + 0.035 * SCREEN_ASPECT);
+			let width = Math.max(height * SCREEN_ASPECT, Math.min(PAGE_COLUMN_W, height * MAX_ASPECT));
+			width = Math.min(width, stageWidth - 2 * SIDE_CLEARANCE);
+			height = Math.min(height, width / MIN_ASPECT); // a narrow window shows more of the keyboard instead
 			width = Math.round(width);
 			height = Math.round(height);
 
