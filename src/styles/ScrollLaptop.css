@@ -37,6 +37,11 @@
 	pointer-events: none;
 }
 
+/* view switch: styled as .theme-toggle (App.css), one place below it */
+.view-toggle {
+	top: calc(1.25rem + 2 * (48px + 0.75rem));
+}
+
 /* ---------- Hero as an overlay on the pinned stage ---------- */
 .intro--3d .hero-section {
 	position: absolute;

@@ -1,5 +1,6 @@
 import React from "react";
 import { Element } from "react-scroll";
+import { FiMaximize, FiMonitor } from "react-icons/fi";
 import useScrollLaptop from "../hooks/useScrollLaptop";
 import { KeyboardDeck, SunsetWallpaper } from "./LaptopArt";
 import "../styles/ScrollLaptop.css";
@@ -14,7 +15,8 @@ import "../styles/ScrollLaptop.css";
  * the sections are rendered and they lay out as a plain page.
  */
 const ScrollLaptop = ({ hero, children }) => {
-	const { refs, enabled, anchors } = useScrollLaptop();
+	const { refs, enabled, anchors, view, toggleView } = useScrollLaptop();
+	const isComputer = view === "computer";
 
 	return (
 		<div ref={refs.intro} className={enabled ? "intro intro--3d" : "intro"}>
@@ -67,6 +69,18 @@ const ScrollLaptop = ({ hero, children }) => {
 					</div>
 				</div>
 			</div>
+
+			{/* switches how the intro ends: page on the laptop's screen, or screen filling the window */}
+			{enabled && (
+				<button
+					type="button"
+					className="theme-toggle view-toggle"
+					onClick={toggleView}
+					aria-label={isComputer ? "Show the page full screen" : "Show the page on the computer"}
+					title={isComputer ? "Full screen view" : "Computer view"}>
+					{isComputer ? <FiMaximize /> : <FiMonitor />}
+				</button>
+			)}
 
 			{/* scroll track for the intro, then for the page scrolling on the laptop's screen, and
 			    scroll targets where each section reaches the top of that screen */}

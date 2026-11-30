@@ -1,4 +1,4 @@
-import { createRef, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { createRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DECK_RATIO } from "../components/LaptopArt";
 
 /**
@@ -28,6 +28,15 @@ const TOP_GAP = 18; // px between the window top and the lid
 const KEYBOARD_PEEK = 44; // px of the base left in view under the lid
 const MIN_ASPECT = 1.25; // narrower than this no longer reads as a laptop
 
+// How the intro ends: "computer" keeps the laptop in view with the page scrolling on its
+// screen; "full" brings the screen up to fill the window, the laptop's body out of sight.
+export const VIEWS = ["computer", "full"];
+const VIEW_KEY = "laptop-view";
+const savedView = () => {
+	const view = localStorage.getItem(VIEW_KEY);
+	return VIEWS.includes(view) ? view : VIEWS[0];
+};
+
 const SMOOTHING_MS = 90; // time constant of the easing that trails the scroll position
 const SNAP_PAST_END = 120; // px scrolled past the intro before the rest of the zoom is skipped
 
@@ -42,6 +51,7 @@ const PHASE = {
 	zoom: [0.6, 1], // laptop comes up flat to the camera at its natural size
 	parallax: [0.5, 0.9], // pointer tilt fades out
 	notch: [0.78, 0.94], // camera notch clears so it never covers the page
+	backdrop: [0.9, 1], // full view only: the screen's backdrop clears to the window's background
 };
 
 const PAGE_CLICKABLE_FROM = 0.45; // before this the page is still under the lid or the wallpaper
@@ -124,6 +134,18 @@ const useScrollLaptop = () => {
 	);
 	const [enabled, setEnabled] = useState(() => window.matchMedia(ENABLE_QUERY).matches);
 	const [anchors, setAnchors] = useState([]);
+	const [view, setView] = useState(savedView);
+	const viewRef = useRef(view);
+	const relayoutRef = useRef(null); // set while the laptop is running: re-poses it for a new view
+
+	useEffect(() => {
+		localStorage.setItem(VIEW_KEY, view);
+		if (viewRef.current === view) return;
+		viewRef.current = view;
+		relayoutRef.current?.();
+	}, [view]);
+
+	const toggleView = useCallback(() => setView((v) => (v === "computer" ? "full" : "computer")), []);
 
 	useEffect(() => {
 		const query = window.matchMedia(ENABLE_QUERY);
@@ -170,13 +192,23 @@ const useScrollLaptop = () => {
 			const stageWidth = el.stage.clientWidth;
 			const viewport = window.innerHeight;
 
-			// the laptop's size once the intro has played (see SCREEN_ASPECT); the bezel and the chin
-			// under the screen scale with the width (1.1 and 2.4 units below), so together they
-			// take 0.035 of it from the height available
-			let height = (viewport - TOP_GAP - KEYBOARD_PEEK) / (1 + 0.035 * SCREEN_ASPECT);
-			let width = Math.max(height * SCREEN_ASPECT, Math.min(PAGE_COLUMN_W, height * MAX_ASPECT));
-			width = Math.min(width, stageWidth - 2 * SIDE_CLEARANCE);
-			height = Math.min(height, width / MIN_ASPECT); // a narrow window shows more of the keyboard instead
+			const full = viewRef.current === "full";
+			let width;
+			let height;
+			if (full) {
+				// the screen is the window; a very wide window gets a screen running on below the fold
+				// rather than one wider than a laptop's
+				width = stageWidth;
+				height = Math.max(viewport, width / MAX_ASPECT);
+			} else {
+				// the laptop's size once the intro has played (see SCREEN_ASPECT); the bezel and the chin
+				// under the screen scale with the width (1.1 and 2.4 units below), so together they
+				// take 0.035 of it from the height available
+				height = (viewport - TOP_GAP - KEYBOARD_PEEK) / (1 + 0.035 * SCREEN_ASPECT);
+				width = Math.max(height * SCREEN_ASPECT, Math.min(PAGE_COLUMN_W, height * MAX_ASPECT));
+				width = Math.min(width, stageWidth - 2 * SIDE_CLEARANCE);
+				height = Math.min(height, width / MIN_ASPECT); // a narrow window shows more of the keyboard instead
+			}
 			width = Math.round(width);
 			height = Math.round(height);
 
@@ -186,9 +218,11 @@ const useScrollLaptop = () => {
 			g.lidHeight = g.bezel + height + g.chin;
 			g.hinge = height + g.chin;
 			g.deck = g.lidWidth / DECK_RATIO;
-			g.top = Math.round(TOP_GAP + g.bezel); // where the screen's top edge ends up
+			g.full = full;
+			g.top = full ? 0 : Math.round(TOP_GAP + g.bezel); // where the screen's top edge ends up
+			g.visible = Math.min(height, viewport - g.top); // how much of the screen is in the window then
 			g.length = el.spacer.offsetHeight;
-			g.range = Math.max(0, el.content.offsetHeight - height); // how far the page scrolls on the screen
+			g.range = Math.max(0, el.content.offsetHeight - g.visible); // how far the page scrolls on the screen
 
 			// open pose: the whole laptop fits the window, centred, at much the size it had when the
 			// screen was as wide as the window
@@ -274,6 +308,9 @@ const useScrollLaptop = () => {
 			write(el.content, "pointer-events", p < PAGE_CLICKABLE_FROM ? "none" : "auto");
 			fade(el.wallpaper, 1 - ease(PHASE.wallpaper, p));
 			fade(el.notch, 1 - ease(PHASE.notch, p));
+			// full view: the screen turns see-through at the end, so the window's background shows
+			// behind the page as it does on the plain page
+			fade(el.backdrop, g.full ? 1 - ease(PHASE.backdrop, p) : 1);
 
 			// screen light on the keyboard follows the lid
 			write(el.deckLight, "opacity", clamp((lid + 70) / 60).toFixed(3));
@@ -344,8 +381,8 @@ const useScrollLaptop = () => {
 			let top = 0;
 			for (let node = event.target; node && node !== el.content; node = node.offsetParent) top += node.offsetTop;
 			const shown = window.scrollY - geo.length;
-			if (done && top >= shown && top + event.target.offsetHeight <= shown + geo.height) return;
-			window.scrollTo({ top: Math.ceil(geo.length + clamp(top - geo.height / 3, 0, geo.range)) });
+			if (done && top >= shown && top + event.target.offsetHeight <= shown + geo.visible) return;
+			window.scrollTo({ top: Math.ceil(geo.length + clamp(top - geo.visible / 3, 0, geo.range)) });
 		};
 
 		// the display clips the page, which makes it a scroll container the browser may scroll on its
@@ -367,6 +404,14 @@ const useScrollLaptop = () => {
 		render();
 		scrollPage();
 
+		// a new view: re-measure and re-pose at once; the window stays where it is, so the page
+		// keeps its place on the screen
+		relayoutRef.current = () => {
+			measure();
+			apply(current);
+			scrollPage();
+		};
+
 		const observer = new ResizeObserver(() => {
 			measure();
 			scrollPage();
@@ -381,6 +426,7 @@ const useScrollLaptop = () => {
 
 		return () => {
 			cancelAnimationFrame(frame);
+			relayoutRef.current = null;
 			observer.disconnect();
 			window.removeEventListener("scroll", onScroll);
 			window.removeEventListener("resize", onResize);
@@ -394,7 +440,7 @@ const useScrollLaptop = () => {
 		};
 	}, [enabled, refs]);
 
-	return { refs, enabled, anchors };
+	return { refs, enabled, anchors, view, toggleView };
 };
 
 export default useScrollLaptop;
