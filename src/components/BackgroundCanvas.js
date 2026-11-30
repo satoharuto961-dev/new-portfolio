@@ -23,8 +23,6 @@ const BackgroundCanvas = () => {
 		let time = 0;
 		let nextStarAt = 120; // frames until the next shooting star
 		const mouse = { x: -9999, y: -9999 };
-		let lastScrollY = window.scrollY;
-		let scrollVelocity = 0; // smoothed px/frame, used for the streak effect
 
 		const createParticles = () => {
 			// density scales with viewport area, capped for performance
@@ -72,7 +70,6 @@ const BackgroundCanvas = () => {
 
 		const step = () => {
 			time += 1;
-			scrollVelocity *= 0.88;
 
 			for (const p of particles) {
 				// gentle push away from the cursor
@@ -154,27 +151,11 @@ const BackgroundCanvas = () => {
 				}
 			}
 
-			// particles: twinkle, and stretch into streaks while the page is scrolling
-			const streak = Math.max(-60, Math.min(60, scrollVelocity * 1.2));
+			// particles: twinkle
 			for (const p of particles) {
 				const pulse = 0.5 + 0.5 * Math.sin(time * p.twinkle + p.phase);
 				const alpha = 0.45 + pulse * 0.5;
 				const radius = p.r * (0.85 + pulse * 0.35);
-
-				if (Math.abs(streak) > 1.5) {
-					// the tail trails against the scroll direction: scrolling down draws it
-					// above the star, so the stars appear to stream down with the page
-					const tail = -streak * (p.r / 2.2);
-					const gradient = ctx.createLinearGradient(p.x, p.y, p.x, p.y + tail);
-					gradient.addColorStop(0, `rgba(${p.color}, ${alpha})`);
-					gradient.addColorStop(1, `rgba(${p.color}, 0)`);
-					ctx.strokeStyle = gradient;
-					ctx.lineWidth = radius * 1.6;
-					ctx.beginPath();
-					ctx.moveTo(p.x, p.y);
-					ctx.lineTo(p.x, p.y + tail);
-					ctx.stroke();
-				}
 
 				ctx.fillStyle = `rgba(${p.color}, ${alpha})`;
 				ctx.beginPath();
@@ -221,11 +202,6 @@ const BackgroundCanvas = () => {
 			mouse.x = -9999;
 			mouse.y = -9999;
 		};
-		const onScroll = () => {
-			const delta = window.scrollY - lastScrollY;
-			lastScrollY = window.scrollY;
-			scrollVelocity += delta * 0.35;
-		};
 		const onClick = (e) => {
 			ripples.push({
 				x: e.clientX,
@@ -250,7 +226,6 @@ const BackgroundCanvas = () => {
 		document.addEventListener("visibilitychange", onVisibility);
 		if (!reduceMotion) {
 			window.addEventListener("mousemove", onMouseMove);
-			window.addEventListener("scroll", onScroll, { passive: true });
 			window.addEventListener("click", onClick);
 			document.addEventListener("mouseleave", onMouseLeave);
 			loop();
@@ -260,7 +235,6 @@ const BackgroundCanvas = () => {
 			cancelAnimationFrame(frameId);
 			window.removeEventListener("resize", resize);
 			window.removeEventListener("mousemove", onMouseMove);
-			window.removeEventListener("scroll", onScroll);
 			window.removeEventListener("click", onClick);
 			document.removeEventListener("mouseleave", onMouseLeave);
 			document.removeEventListener("visibilitychange", onVisibility);
