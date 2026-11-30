@@ -5,9 +5,10 @@ import { DECK_RATIO } from "../components/LaptopArt";
  * Drives the scroll-linked laptop on the homepage (see ScrollLaptop).
  *
  * The page content lives inside the laptop's screen. While the visitor scrolls through
- * the intro the laptop is pinned and its pose follows the scroll position: half closed
- * behind the hero copy, then open and facing the camera, then brought up flat to the
- * camera at its natural size, its screen framing the page column with the rim and a strip
+ * the intro the laptop is pinned and its pose follows the scroll position: closed and turned
+ * away behind the hero copy; still closed, swung round to face the camera as the copy
+ * clears; unfolding until it stands open; then brought up flat to the camera at its natural
+ * size, its screen framing the page column with the rim and a strip
  * of keyboard still in view. The laptop then stays put and further scrolling moves the
  * page up the screen, one pixel per pixel scrolled.
  */
@@ -42,22 +43,25 @@ const SNAP_PAST_END = 120; // px scrolled past the intro before the rest of the 
 
 // Portions of the intro (0-1 of its scroll length) over which each change plays out.
 const PHASE = {
-	heroOut: [0, 0.18], // hero copy fades and lifts away
-	heroOrbs: [0, 0.12], // the hero's blurred orbs go first: they are the costliest thing on screen
-	heroVeil: [0.02, 0.26], // the veil dimming the laptop clears
-	turn: [0.08, 0.6], // camera swings round to the front
-	lid: [0.12, 0.58], // lid opens
-	wallpaper: [0.34, 0.56], // wallpaper dissolves into the page
-	zoom: [0.6, 1], // laptop comes up flat to the camera at its natural size
-	parallax: [0.5, 0.9], // pointer tilt fades out
-	notch: [0.78, 0.94], // camera notch clears so it never covers the page
+	heroOut: [0, 0.16], // hero copy fades and lifts away
+	heroOrbs: [0, 0.1], // the hero's blurred orbs go first: they are the costliest thing on screen
+	heroVeil: [0.02, 0.22], // the veil dimming the laptop clears
+	focus: [0.03, 0.3], // the closed laptop swings round to face the camera, centred
+	unfold: [0.3, 0.62], // lid opens, and the camera settles on the open laptop
+	wallpaper: [0.5, 0.68], // wallpaper dissolves into the page
+	zoom: [0.66, 1], // laptop comes up flat to the camera at its natural size
+	parallax: [0.55, 0.92], // pointer tilt fades out
+	notch: [0.8, 0.95], // camera notch clears so it never covers the page
 	backdrop: [0.9, 1], // full view only: the screen's backdrop clears to the window's background
 };
 
-const PAGE_CLICKABLE_FROM = 0.45; // before this the page is still under the lid or the wallpaper
+const PAGE_CLICKABLE_FROM = 0.55; // before this the page is still under the lid or the wallpaper
 
-// Camera pitch (rx) and yaw (ry) in degrees; lid 0 is upright, negative folds it shut.
-const HERO_POSE = { rx: -13, ry: -27, lid: -57, hingeY: 0.6, scale: 1.02 };
+// Camera pitch (rx) and yaw (ry) in degrees; lid 0 is upright, -90 is shut. hingeY is a
+// fraction of the window's height, scale a multiple of the open pose's.
+const CLOSED_LID = -90;
+const HERO_POSE = { rx: -30, ry: -28, hingeY: 0.42, scale: 0.92 };
+const FOCUS_POSE = { rx: -34, ry: 0, scale: 1 }; // centred in the window (see measure)
 const OPEN_POSE = { rx: -16, ry: 0, lid: 14 };
 
 const POINTER_YAW = 5;
@@ -129,6 +133,7 @@ const useScrollLaptop = () => {
 			wallpaper: createRef(),
 			notch: createRef(),
 			track: createRef(),
+			lidBack: createRef(),
 		}),
 		[]
 	);
@@ -230,6 +235,11 @@ const useScrollLaptop = () => {
 			g.openScale = Math.min((0.52 * stageWidth) / width, (viewport * 0.8) / reach);
 			g.openHingeY = (viewport - reach * g.openScale) / 2 + g.lidHeight * g.openScale;
 
+			// focus pose: the closed laptop, a slab seen from above, centred in the window
+			const slab = g.deck * Math.sin((-FOCUS_POSE.rx * Math.PI) / 180) * 1.2;
+			g.focusScale = g.openScale * FOCUS_POSE.scale;
+			g.focusHingeY = (viewport - slab * g.focusScale) / 2;
+
 			const vars = {
 				"--device-unit": unit,
 				"--device-screen-w": width,
@@ -267,15 +277,17 @@ const useScrollLaptop = () => {
 
 		const apply = (p) => {
 			const g = geo;
-			const turn = ease(PHASE.turn, p);
+			const focus = ease(PHASE.focus, p);
+			const unfold = ease(PHASE.unfold, p);
 			const zoom = ease(PHASE.zoom, p);
 
-			// hero pose -> open pose -> flat to the camera at natural size, screen top at g.top
-			let scale = lerp(g.openScale * HERO_POSE.scale, g.openScale, turn);
-			let hingeY = lerp(g.viewport * HERO_POSE.hingeY, g.openHingeY, turn);
-			let rx = lerp(HERO_POSE.rx, OPEN_POSE.rx, turn);
-			let ry = lerp(HERO_POSE.ry, OPEN_POSE.ry, turn);
-			let lid = lerp(HERO_POSE.lid, OPEN_POSE.lid, ease(PHASE.lid, p));
+			// hero pose -> focus pose (both closed) -> open pose -> flat to the camera at natural
+			// size, screen top at g.top
+			let scale = lerp(lerp(g.openScale * HERO_POSE.scale, g.focusScale, focus), g.openScale, unfold);
+			let hingeY = lerp(lerp(g.viewport * HERO_POSE.hingeY, g.focusHingeY, focus), g.openHingeY, unfold);
+			let rx = lerp(lerp(HERO_POSE.rx, FOCUS_POSE.rx, focus), OPEN_POSE.rx, unfold);
+			let ry = lerp(lerp(HERO_POSE.ry, FOCUS_POSE.ry, focus), OPEN_POSE.ry, unfold);
+			let lid = lerp(CLOSED_LID, OPEN_POSE.lid, unfold);
 			scale = Math.exp(lerp(Math.log(scale), 0, zoom)); // geometric, so the push-in keeps a steady pace
 			hingeY = lerp(hingeY, g.hinge + g.top, zoom);
 			rx = lerp(rx, 0, zoom);
@@ -293,6 +305,8 @@ const useScrollLaptop = () => {
 				`translate3d(0px, ${(hingeY - g.hinge).toFixed(2)}px, 0px) scale3d(${s}, ${s}, ${s}) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`
 			);
 			write(el.lid, "transform", `rotateX(${lid.toFixed(3)}deg)`);
+			// the lid's outer face only matters until the lid stands up
+			write(el.lidBack, "visibility", lid < 0 ? "visible" : "hidden");
 
 			const heroOut = ease(PHASE.heroOut, p);
 			fade(hero.copy, 1 - heroOut);

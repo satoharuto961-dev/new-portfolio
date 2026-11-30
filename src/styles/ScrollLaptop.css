@@ -20,7 +20,7 @@
 }
 
 .intro--3d .intro-spacer {
-	height: 220vh;
+	height: 280vh;
 }
 
 /* height (the page's height less the screen's) set by useScrollLaptop */
@@ -231,6 +231,42 @@
 	display: block;
 	width: 100%;
 	height: 100%;
+}
+
+/* outer face of the lid, a lid's thickness behind the screen and turned to face away from
+   it. Hidden from the front by backface-visibility, and by useScrollLaptop once the lid is
+   open so it is never re-rasterised during the zoom. */
+.device-lid-back {
+	/* 1px larger all round, so no sliver of the screen shows past its edges */
+	left: calc(var(--device-bezel) * -1 - 1px);
+	top: calc(var(--device-bezel) * -1 - 1px);
+	width: calc(var(--device-lid-w) + 2px);
+	height: calc(var(--device-lid-h) + 2px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transform: translateZ(calc(var(--device-lid-depth) * -1)) rotateY(180deg);
+	-webkit-backface-visibility: hidden;
+	backface-visibility: hidden;
+	border-radius: calc(var(--device-unit) * 0.9);
+	background: linear-gradient(165deg, #cfd2d7 0%, #a9adb4 55%, #8b9098 100%);
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+		inset 0 calc(var(--device-unit) * -0.4) calc(var(--device-unit) * 0.6) rgba(0, 0, 0, 0.18);
+}
+
+/* the mark reads upright for someone in front of the closed laptop, its top edge towards them */
+.device-lid-logo {
+	font-family: "Space Grotesk", sans-serif;
+	font-size: calc(var(--device-unit) * 9);
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: 0.05em;
+	color: transparent;
+	background: linear-gradient(135deg, #f4f5f7, #9ca1a9 50%, #e5e7eb);
+	-webkit-background-clip: text;
+	background-clip: text;
+	transform: rotate(180deg);
 }
 
 /* thin strips give the lid its thickness */

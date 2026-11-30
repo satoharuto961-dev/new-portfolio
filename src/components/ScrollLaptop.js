@@ -45,6 +45,10 @@ const ScrollLaptop = ({ hero, children }) => {
 						<div ref={refs.lid} className="device-lid">
 							{enabled && (
 								<>
+									{/* outer face of the lid: what shows while the laptop is closed */}
+									<div ref={refs.lidBack} className="device-part device-lid-back" aria-hidden="true">
+										<span className="device-lid-logo">SH</span>
+									</div>
 									<div className="device-part device-lid-top" aria-hidden="true" />
 									<div className="device-part device-lid-side is-left" aria-hidden="true" />
 									<div className="device-part device-lid-side is-right" aria-hidden="true" />
